@@ -1,5 +1,7 @@
 $burgundy: #350e18;
 $parchment: #f3dfb5;
+$gold: #e1bc7a;
+$bronze: #9c642d;
 
 Header, Footer, Player > Label {
     background: $burgundy;
@@ -59,6 +61,28 @@ Player > Label {
     padding: 0 1;
 }
 
+Player > .self-target {
+    display: none;
+    dock: top;
+    layer: target-marker;
+}
+
+Player.targetable > .self-target {
+    display: block;
+}
+
+Player.targetable > Label {
+    background: $gold;
+    color: $burgundy;
+    text-style: bold;
+    border-left: vkey $bronze;
+    border-right: vkey $bronze;
+}
+
+Player.targetable > Label:hover {
+    background: $parchment;
+}
+
 Player > Horizontal {
     width: 100%;
     height: auto;
@@ -82,4 +106,14 @@ FavorToken {
     height: 1;
     visibility: visible;
     background: transparent;
+}
+
+#help {
+    dock: bottom;
+    layer: help;
+    width: auto;
+    height: auto;
+    max-width: 20%;
+    offset-x: 100%;
+    constrain: inside none;
 }

@@ -28,6 +28,7 @@ class Board(Container, can_focus=True):
     player_card_selected: asyncio.Future[Card] | None = None
     player_selected: asyncio.Future[Player] | None = None
     wait_for_key: asyncio.Future[str] | None = None
+    help = None
 
     def compose(self) -> ComposeResult:
         with Image(image=utils.ASSETS_DIR / "board.png", id="board"):
@@ -39,6 +40,10 @@ class Board(Container, can_focus=True):
                     yield self.discard
 
                 yield self.player
+
+            self.help = Image(image=utils.ASSETS_DIR / "help.png", id="help")
+            self.help.display = False
+            yield self.help
 
     async def new_game(self):
         self.reset_game()
@@ -88,7 +93,6 @@ class Board(Container, can_focus=True):
 
             player: Player = Player(first_name, True)
             player.voice = utils.get_random_voice(sex)
-            player.speak(f"Je m'appelle {first_name} !")
             player.styles.position = "absolute"
             player.display = False
             self.players.append(player)
@@ -147,21 +151,29 @@ class Board(Container, can_focus=True):
 
         self.player_card_selected.set_result(e.control)
 
-    @on(Click, "Player")
+    @on(Click, "Player, Player *")
     def on_click_player(self, e: Click):
         if self.player_selected is None or self.player_selected.done():
             return
-            
-        self.player_selected.set_result(e.control)
 
-    def players_remain(self) -> list[Player]:
+        clicked = e.control
+        if clicked is None:
+            return
+
+        for widget in clicked.ancestors_with_self:
+            if isinstance(widget, Player):
+                if widget.has_class("targetable"):
+                    self.player_selected.set_result(widget)
+                break
+
+    def get_lasting_players(self) -> list[Player]:
         return [p for p in [self.player] + self.players if not p.is_stopped]
 
     def round_is_finished(self) -> bool:
-        return len(self.players_remain()) == 1 or self.deck.is_empty()
+        return len(self.get_lasting_players()) == 1 or self.deck.is_empty()
 
-    def can_target_players(self) -> bool:
-        return len([p for p in self.players if not p.is_stopped and not p.has_handmaid]) > 0
+    def get_possible_targets(self) -> list[Player]:
+        return [p for p in self.get_lasting_players() if not p.has_handmaid]
 
     def game_is_finished(self) -> bool:
         necessary_tokens: int = {
@@ -193,8 +205,10 @@ class Board(Container, can_focus=True):
 
         if played_card.value == CardValue.SPY:
             player.has_spy = True
+            player.speak(f"Je joue {played_card.get_name()}")
         elif played_card.value == CardValue.HANDMAID:
             player.has_handmaid = True
+            player.speak(f"Je joue {played_card.get_name()}")
         else:
             self.discard.card = played_card
 
@@ -247,36 +261,43 @@ class Board(Container, can_focus=True):
                 self.player_card_selected = asyncio.get_running_loop().create_future()
                 card_to_play: Card = await self.player_card_selected
 
-                player.speak(f"Je joue {card_to_play.get_name()}")
                 self.discard_card(player, card_to_play)
 
                 if card_to_play.value in [CardValue.GUARD, CardValue.PRIEST, CardValue.BARON, CardValue.PRINCE, CardValue.KING]:
-                    if not self.can_target_players():
+                    targets = self.get_possible_targets()
+                    if not targets:
                         if card_to_play.value == "prince":
                             player.speak("Je joue le Prince sur moi-même")
                             player = self.play_prince(player)
                     else:
                         self.player_selected = asyncio.get_running_loop().create_future()
-                        target_player: Player = await self.player_selected
-
-                        self.notify(target_player.name)
+                        for target in targets:
+                            target.add_class("targetable")
+                        try:
+                            target_player: Player = await self.player_selected
+                        finally:
+                            for target in targets:
+                                target.remove_class("targetable")
 
                         if card_to_play.value == CardValue.GUARD:
                             key: str = ""
 
+                            self.help.display = True
+
                             while not key in ["0", "2", "3", "4", "5", "6", "7", "8", "9"]:
-                                self.notify("0 Espionne\n2 Prêtre\n3 Baron\n4 Servante\n5 Prince\n6 Chancelier\n7 Roi\n8 Comtesse\n9 Princesse")
                                 self.wait_for_key = asyncio.get_running_loop().create_future()
                                 key: str = await self.wait_for_key
 
-                            name: str = Card.get_name_from_point(key)
-                            player.speak(f"{target_player.name}, as-tu {Card.get_translation(name)} ?")
+                            self.help.display = False
 
-                            card_value = Card.get_name_from_point(key)
+                            card_value: str = Card.get_name_from_point(key)
+                            player.speak(f"{target_player.name}, as-tu {Card.get_translation(card_value)} ?")
+
                             if card_value == target_player.card.value:
                                 target_player.speak("Oui, je l'ai !")
                                 self.discard_card(target_player, target_player.card)
                                 target_player.has_spy = False
+                                target_player.has_handmaid = False
                                 target_player.is_stopped = True
                             else:
                                 target_player.speak("Non")

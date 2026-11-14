@@ -30,27 +30,31 @@ class Player(Vertical):
         super().__init__()
 
     def render_lines(self, crop: Region) -> list[Strip]:
-        return []
+        if self.styles.background.is_transparent:
+            return []
+        
+        return super().render_lines(crop)
 
     def compose(self) -> ComposeResult:
         if self.is_bot:
-            if self.can_play:
-                yield self.show_active_bar()
-
             yield from self.show_tokens()
             yield self.show_name()
             yield from self.show_cards()
             yield from self.show_spy_or_handmaid()
         else:
+            yield Label("Vous", classes="self-target")
             yield from self.show_spy_or_handmaid()
             yield from self.show_cards()
             yield from self.show_tokens()
 
-            if self.can_play:
-                yield self.show_active_bar()
-
     def show_name(self) -> ComposeResult:
-        return Label(self.name)
+        label = Label(self.name)
+        if self.can_play:
+            label.styles.background = "springgreen"
+            label.styles.color = "black"
+            label.styles.text_style = "bold"
+
+        return label
 
     def show_spy_or_handmaid(self) -> ComposeResult:
         with Horizontal():
@@ -82,12 +86,6 @@ class Player(Vertical):
 
             if self.favor_tokens == 0:
                 yield Static()
-
-    def show_active_bar(self):
-        bar: Static = Static()
-        bar.styles.height = 1
-        bar.styles.background = "springgreen"
-        return bar
 
     def speak(self, text: str):
         speak(self.voice, text)
