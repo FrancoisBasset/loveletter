@@ -117,3 +117,23 @@ FavorToken {
     offset-x: 100%;
     constrain: inside none;
 }
+
+#game-area {
+    layers: default rulebook;
+    align: center middle;
+}
+
+Board:disabled {
+    /* Dimming the board changes the image identifiers encoded in Kitty's colors. */
+    opacity: 1;
+}
+
+Rulebook {
+    layer: rulebook;
+    width: auto;
+    height: auto;
+}
+
+Rulebook.sixel {
+    layer: default;
+}

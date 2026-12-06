@@ -1,10 +1,14 @@
 from dataclasses import replace
+from typing import ClassVar
 
 from textual import work
 from textual.app import App, ComposeResult
+from textual.binding import Binding
+from textual.containers import Horizontal
 from textual.widgets import Footer, Header
 
 from loveletter.components.board import Board
+from loveletter.components.rulebook import Rulebook
 
 
 class LoveLetterApp(App):
@@ -12,10 +16,11 @@ class LoveLetterApp(App):
     TITLE = "Love letter"
     CSS_PATH = "style.tcss"
 
-    BINDINGS: list[tuple[str, str, str]] = [
-        ("q", "quit", "Quitter"),
-        ("c", "set_player_count", "Set player count (2)"),
-        ("n", "new_game", "New Game"),
+    BINDINGS: ClassVar[list[Binding]] = [
+        Binding("q", "quit", "Quitter"),
+        Binding("c", "set_player_count", "Set player count (2)"),
+        Binding("n", "new_game", "New Game"),
+        Binding("h", "toggle_rulebook", "Aide", priority=True),
     ]
 
     board: Board = Board()
@@ -29,9 +34,26 @@ class LoveLetterApp(App):
     def compose(self) -> ComposeResult:
         yield Header(show_clock=False)
 
-        yield self.board
+        with Horizontal(id="game-area"):
+            yield self.board
+            yield Rulebook()
 
         yield Footer()
+
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool:
+        game_action = action in {"new_game", "set_player_count", "quit"}
+        return not (self.board.disabled and game_action)
+
+    def action_toggle_rulebook(self) -> None:
+        rulebook = self.query_one(Rulebook)
+        if rulebook.display:
+            rulebook.close()
+            self.board.disabled = False
+            self.board.focus()
+        else:
+            self.board.disabled = True
+            rulebook.open()
+        self.refresh_bindings()
 
     @work(exclusive=True)
     async def action_new_game(self):

@@ -13,6 +13,9 @@ uv run loveletter
 
 - `c` choisit le nombre de joueurs pour la prochaine partie, de 2 à 6.
 - `n` lance une nouvelle partie.
+- `h` ouvre le livret de règles en gardant le plateau visible. Les flèches `←`
+  et `→` passent d’une vue à l’autre, y compris les doubles pages.
+  `h` ou `Échap` referme le livret.
 - `q` quitte le jeu.
 
 ## Voix
