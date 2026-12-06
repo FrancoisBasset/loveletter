@@ -1,51 +1,18 @@
-from random import shuffle
-
 from textual.app import ComposeResult
-from textual.widgets import Static
+from textual.widgets import Label, Static
 
 from loveletter.components.card import Card
 
 
 class Deck(Static):
-    cards: list[Card] = []
-
-    def __init__(self):
-        self.cards = [
-            Card("spy"),
-            Card("spy"),
-            Card("guard"),
-            Card("guard"),
-            Card("guard"),
-            Card("guard"),
-            Card("guard"),
-            Card("guard"),
-            Card("priest"),
-            Card("priest"),
-            Card("baron"),
-            Card("baron"),
-            Card("handmaid"),
-            Card("handmaid"),
-            Card("chancellor"),
-            Card("chancellor"),
-            Card("prince"),
-            Card("prince"),
-            Card("king"),
-            Card("countess"),
-            Card("princess"),
-        ]
-        shuffle(self.cards)
+    def __init__(self) -> None:
         super().__init__()
+        self._count = Label(classes="deck-count")
 
     def compose(self) -> ComposeResult:
         yield Card("back")
+        yield self._count
 
-    def pick_card(self) -> Card:
-        card: Card = self.cards.pop()
-
-        if len(self.cards) == 0:
-            self.display = False
-
-        return card
-
-    def is_empty(self):
-        return len(self.cards) == 0
+    def show_remaining(self, count: int) -> None:
+        self.display = count > 0
+        self._count.update(str(count))

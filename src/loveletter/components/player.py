@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.geometry import Region
@@ -5,34 +7,32 @@ from textual.reactive import reactive
 from textual.strip import Strip
 from textual.widgets import Label, Static
 
-from loveletter.components.card import Card
+from loveletter.components.card import CARD_VALUES, Card
 from loveletter.components.favor_token import FavorToken
 from loveletter.utils import Voice, speak
 
 
+@dataclass(frozen=True)
+class PlayerView:
+    hand: tuple[int | None, ...] = ()
+    effects: tuple[int, ...] = ()
+    favor: int = 0
+    active: bool = False
+
+
 class Player(Vertical):
-    is_bot: bool = False
-    name: str = ""
-    card: Card | None = reactive(None, recompose=True)
-    second_card: Card | None = reactive(None, recompose=True)
-    has_spy: bool = False
-    has_handmaid: bool = False
-    favor_tokens: int = 0
-    is_stopped: bool = False
-    can_play: bool = reactive(False, recompose=True)
-
+    view: reactive[PlayerView] = reactive(PlayerView(), recompose=True)
     voice: Voice
-    show_card: bool = reactive(False, recompose=True)
 
-    def __init__(self, name: str, is_bot: bool):
-        self.name = name
+    def __init__(self, name: str, is_bot: bool, voice: Voice) -> None:
+        super().__init__(name=name)
         self.is_bot = is_bot
-        super().__init__()
+        self.voice = voice
 
     def render_lines(self, crop: Region) -> list[Strip]:
         if self.styles.background.is_transparent:
             return []
-        
+
         return super().render_lines(crop)
 
     def compose(self) -> ComposeResult:
@@ -40,52 +40,45 @@ class Player(Vertical):
             yield from self.show_tokens()
             yield self.show_name()
             yield from self.show_cards()
-            yield from self.show_spy_or_handmaid()
+            yield from self.show_effects()
         else:
             yield Label("Vous", classes="self-target")
-            yield from self.show_spy_or_handmaid()
+            yield from self.show_effects()
             yield from self.show_cards()
             yield from self.show_tokens()
 
-    def show_name(self) -> ComposeResult:
-        label = Label(self.name)
-        if self.can_play:
+    def show_name(self) -> Label:
+        label = Label(self.name or "")
+        if self.view.active:
             label.styles.background = "springgreen"
             label.styles.color = "black"
             label.styles.text_style = "bold"
 
         return label
 
-    def show_spy_or_handmaid(self) -> ComposeResult:
-        with Horizontal():
-            if self.has_spy:
-                yield Card("spy")
-
-            if self.has_handmaid:
-                yield Card("handmaid")
+    def show_effects(self) -> ComposeResult:
+        if self.view.effects:
+            with Horizontal():
+                for rank in self.view.effects:
+                    yield Card(CARD_VALUES[rank], classes="effect-card")
 
     def show_cards(self) -> ComposeResult:
-        if self.is_bot:
+        if self.view.hand:
             with Horizontal():
-                if self.show_card:
-                    yield self.card
-                else:
-                    yield Card("back")
-                if self.second_card:
-                    yield Card("back")
-        else:
-            with Horizontal():
-                yield self.card
-                if self.second_card:
-                    yield self.second_card
+                for index, rank in enumerate(self.view.hand):
+                    value = "back" if rank is None else CARD_VALUES[rank]
+                    yield Card(
+                        value,
+                        classes="" if self.is_bot else "hand-card",
+                        hand_index=None if self.is_bot else index,
+                    )
 
-    def show_tokens(self):
+    def show_tokens(self) -> ComposeResult:
         with Horizontal():
-            for _ in range(self.favor_tokens):
+            if not self.view.favor:
+                yield Static()
+            for _ in range(self.view.favor):
                 yield FavorToken()
 
-            if self.favor_tokens == 0:
-                yield Static()
-
-    def speak(self, text: str):
+    def speak(self, text: str) -> None:
         speak(self.voice, text)

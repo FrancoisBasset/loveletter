@@ -1,4 +1,5 @@
 from dataclasses import replace
+from functools import cached_property
 from typing import ClassVar
 
 from textual import work
@@ -23,8 +24,11 @@ class LoveLetterApp(App):
         Binding("h", "toggle_rulebook", "Aide", priority=True),
     ]
 
-    board: Board = Board()
     players_count: int = 2
+
+    @cached_property
+    def board(self) -> Board:
+        return Board()
 
     def on_mount(self):
         self.screen.screen_layout_refresh_signal.subscribe(

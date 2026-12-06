@@ -11,8 +11,10 @@ dépendances du projet.
 uv run loveletter
 ```
 
-- `c` choisit le nombre de joueurs pour la prochaine partie, de 2 à 6.
-- `n` lance une nouvelle partie.
+- `c` choisit le nombre de sièges pour la prochaine partie, de 2 à 6.
+- `n` lance une partie en solo contre des bots au niveau maximal.
+- Cliquez sur la pioche, puis sur la carte à jouer et sur la cible si l’effet
+  en demande une. `Entrée` reprend le jeu après une révélation ou une manche.
 - `h` ouvre le livret de règles en gardant le plateau visible. Les flèches `←`
   et `→` passent d’une vue à l’autre, y compris les doubles pages.
   `h` ou `Échap` referme le livret.
@@ -21,8 +23,7 @@ uv run loveletter
 ## Voix
 
 À chaque partie, le jeu choisit les prénoms des bots au hasard et tire les voix
-sans remise. Les bots se présentent en français, l’un après l’autre, avant le
-début de la manche.
+sans remise. Les bots annoncent leurs cartes en français.
 
 - **Piper** utilise les modèles fournis dans `src/loveletter/voices/` pour les
   voix Tom, SIWIS et les deux voix UPMC. Chaque modèle est chargé à la première

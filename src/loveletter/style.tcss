@@ -42,6 +42,13 @@ Deck, Discard {
     height: auto;
 }
 
+Deck > .deck-count {
+    width: 100%;
+    text-align: center;
+    background: $burgundy;
+    color: $parchment;
+}
+
 Player {
     width: 24;
     height: auto;
@@ -49,6 +56,10 @@ Player {
     layer: players;
     align-horizontal: center;
     background: transparent;
+}
+
+Player.three-cards {
+    width: 36;
 }
 
 Player > Card {
@@ -99,6 +110,11 @@ Player Card {
 
 Player > Horizontal > Card {
     margin: 0 1;
+}
+
+Player Card.effect-card {
+    width: 6;
+    height: 5;
 }
 
 FavorToken {
