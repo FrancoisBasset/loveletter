@@ -266,7 +266,7 @@ class Board(Container, can_focus=True):
                 if card_to_play.value in [CardValue.GUARD, CardValue.PRIEST, CardValue.BARON, CardValue.PRINCE, CardValue.KING]:
                     targets = self.get_possible_targets()
                     if not targets:
-                        if card_to_play.value == "prince":
+                        if card_to_play.value == CardValue.PRINCE:
                             player.speak("Je joue le Prince sur moi-même")
                             player = self.play_prince(player)
                     else:
@@ -280,33 +280,53 @@ class Board(Container, can_focus=True):
                                 target.remove_class("targetable")
 
                         if card_to_play.value == CardValue.GUARD:
-                            key: str = ""
-
-                            self.help.display = True
-
-                            while not key in ["0", "2", "3", "4", "5", "6", "7", "8", "9"]:
-                                self.wait_for_key = asyncio.get_running_loop().create_future()
-                                key: str = await self.wait_for_key
-
-                            self.help.display = False
-
-                            card_value: str = Card.get_name_from_point(key)
-                            player.speak(f"{target_player.name}, as-tu {Card.get_translation(card_value)} ?")
-
-                            if card_value == target_player.card.value:
-                                target_player.speak("Oui, je l'ai !")
-                                self.discard_card(target_player, target_player.card)
-                                target_player.has_spy = False
-                                target_player.has_handmaid = False
-                                target_player.is_stopped = True
-                            else:
-                                target_player.speak("Non")
-                        elif card_to_play.value == "priest":
+                            await self.play_guard(player, target_player)
+                        elif card_to_play.value == CardValue.PRIEST:
                             player.speak(f"{target_player.name}, montre-moi ta carte !")
                             target_player.show_card = True
                             await asyncio.sleep(2)
                             target_player.show_card = False
+                        elif card_to_play.value == CardValue.BARON:
+                            player.speak(f"{target_player.name}, on compare !")
+
+                            if card_to_play.value > target_player.card.value:
+                                target_player.is_stopped = True
+                            elif card_to_play.value < target_player.card.value:
+                                player.is_stopped = True
+                        elif card_to_play.value == CardValue.PRINCE:
+                            player.speak(f"{target_player.name}, défausse ta carte !")
+                            self.play_prince(target_player)
+                        elif card_to_play.value == CardValue.KING:
+                            player.speak(f"{target_player.name}, on échange !")
+
+                            swap_card: Card = player.card
+                            player.card = target_player.card
+                            target_player.card = swap_card
 
             player.can_play = False
 
         first_to_play.favor_tokens += 1
+
+    async def play_guard(self, player: Player, target_player: Player):
+        self.help.display = True
+
+        self.notify(str(self.players[0].card.value))
+
+        key: str = ""
+        while not key in ["0", "2", "3", "4", "5", "6", "7", "8", "9"]:
+            self.wait_for_key = asyncio.get_running_loop().create_future()
+            key: str = await self.wait_for_key
+
+        self.help.display = False
+
+        card_value: str = Card.get_name_from_point(key)
+        player.speak(f"{target_player.name}, as-tu {Card.get_translation(card_value)} ?")
+
+        if card_value == target_player.card.value:
+            target_player.speak("Oui, je l'ai !")
+            self.discard_card(target_player, target_player.card)
+            target_player.has_spy = False
+            target_player.has_handmaid = False
+            target_player.is_stopped = True
+        else:
+            target_player.speak("Non")
